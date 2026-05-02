@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Docs — NX Platform</title>
+<link rel="stylesheet" href="/css/nx.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="nx-body">
+
+<!-- TOPBAR -->
+<div class="nx-topbar">
+  <a class="nx-topbar-logo" href="/">NX<span>Hub</span></a>
+  <nav class="nx-topbar-nav">
+    <a class="nx-nav-link" href="/">Bio</a>
+    <a class="nx-nav-link active" href="/pages/api.html">API Docs</a>
+    <a class="nx-nav-link" href="/pages/bothosting.html">Bot Hosting</a>
+    <a class="nx-nav-link" href="/pages/quests.html">Auto Quests</a>
+    <span class="nx-nav-link" data-nx-loggedin style="display:none" onclick="location.href='/pages/profile.html'">Tài khoản</span>
+    <span class="nx-nav-link" data-nx-admin style="display:none;color:var(--pink)" onclick="location.href='/pages/admin.html'">⚡ Admin</span>
+  </nav>
+  <span class="nx-nav-user" id="nx-user-pill"></span>
+  <span class="nx-nav-link" data-nx-loggedout onclick="location.href='/pages/auth.html'">Đăng nhập</span>
+  <span class="nx-nav-link" data-nx-loggedin style="display:none" onclick="doLogout()">Thoát</span>
+</div>
+
+<div class="nx-wrap">
+  <div class="nx-page-hd">
+    <h1>📡 API Documentation</h1>
+    <p>Base URL: <code style="font-family:var(--mono);color:var(--green)">https://your-app.onrender.com</code> &nbsp;·&nbsp; Tất cả endpoint cần <code style="font-family:var(--mono);color:var(--blue)">api_key</code> hợp lệ</p>
+  </div>
+
+  <!-- Quick auth info -->
+  <div class="nx-card" style="border-color:rgba(88,166,255,.3);margin-bottom:24px">
+    <div class="nx-card-hd">🔑 Xác thực</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Truyền API Key theo một trong 3 cách:</p>
+    <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre># 1. Query string
+GET /api/note/uuid?api_key=API_KEY-Qziyt-XXXXX-XXXXX-XXXXX
+
+# 2. Request body (JSON)
+{"api_key": "API_KEY-Qziyt-XXXXX-XXXXX-XXXXX", ...}
+
+# 3. Header
+X-Api-Key: API_KEY-Qziyt-XXXXX-XXXXX-XXXXX</pre></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="nx-tabs" id="api-tabs">
+    <button class="nx-tab active" onclick="apiTab('note')">📝 Note</button>
+    <button class="nx-tab" onclick="apiTab('cap')">📸 Cap</button>
+    <button class="nx-tab" onclick="apiTab('voice')">🔊 Voice</button>
+    <button class="nx-tab" onclick="apiTab('quests')">⚡ Quests</button>
+    <button class="nx-tab" onclick="apiTab('bothosting')">🤖 BotHosting</button>
+  </div>
+
+  <!-- ── NOTE ── -->
+  <div id="api-note">
+    <div class="nx-card">
+      <div class="nx-card-hd">📝 Note API — Lưu & đọc ghi chú</div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-post">POST</span><span class="nx-ep-path">/api/note/create</span></div>
+        <div class="nx-ep-desc">Tạo ghi chú mới, trả về UUID để đọc lại.</div>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>POST /api/note/create
+Content-Type: application/json
+
+{
+  "content": "Nội dung ghi chú của bạn",
+  "api_key": "API_KEY-Qziyt-XXXXX-XXXXX-XXXXX"
+}
+
+→ { "status": true, "uuid": "740a0237-7bb7-4df3-bed4-0008a1984958" }</pre></div>
+      </div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-get">GET</span><span class="nx-ep-path">/api/note/:uuid</span></div>
+        <div class="nx-ep-desc">Đọc nội dung ghi chú theo UUID. Thêm <code style="color:var(--blue)">?raw=true</code> để trả về plain text.</div>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>GET /api/note/740a0237-7bb7-4df3-bed4-0008a1984958?api_key=YOUR_KEY
+
+→ { "status": true, "uuid": "...", "content": "Nội dung..." }
+
+# Raw text
+GET /api/note/...?api_key=YOUR_KEY&raw=true
+→ plain text</pre></div>
+      </div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-put">PUT</span><span class="nx-ep-path">/api/note/:uuid</span></div>
+        <div class="nx-ep-desc">Cập nhật nội dung ghi chú (raw body, không phải JSON).</div>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>PUT /api/note/740a0237-...?api_key=YOUR_KEY
+Content-Type: text/plain
+
+Nội dung mới của ghi chú
+
+→ { "status": true, "uuid": "..." }</pre></div>
+      </div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-del">DELETE</span><span class="nx-ep-path">/api/note/:uuid</span></div>
+        <div class="nx-ep-desc">Xoá ghi chú theo UUID.</div>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>DELETE /api/note/740a0237-...?api_key=YOUR_KEY
+→ { "status": true }</pre></div>
+      </div>
+
+      <!-- JS Example -->
+      <div class="nx-div"></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Ví dụ JavaScript</div>
+      <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>const API_KEY = 'API_KEY-Qziyt-XXXXX-XXXXX-XXXXX';
+
+// Tạo note
+const res = await fetch('/api/note/create', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ content: 'Hello world!', api_key: API_KEY })
+});
+const { uuid } = await res.json();
+
+// Đọc note
+const note = await fetch(`/api/note/${uuid}?api_key=${API_KEY}`).then(r => r.json());
+console.log(note.content); // "Hello world!"</pre></div>
+    </div>
+  </div>
+
+  <!-- ── CAP ── -->
+  <div id="api-cap" style="display:none">
+    <div class="nx-card">
+      <div class="nx-card-hd">📸 Cap API — Facebook Profile Screenshot</div>
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-get">GET</span><span class="nx-ep-path">/api/cap/screenshot/:uid/:cookies</span></div>
+        <div class="nx-ep-desc">Lấy HTML trang profile Facebook theo UID và cookie session. Trả về raw HTML.</div>
+        <table style="margin-bottom:14px">
+          <thead><tr><th>Param</th><th>Kiểu</th><th>Mô tả</th><th>Bắt buộc</th></tr></thead>
+          <tbody>
+            <tr><td><code>uid</code></td><td>string</td><td>Facebook User ID (số)</td><td>✓</td></tr>
+            <tr><td><code>cookies</code></td><td>string</td><td>Cookie session, URL-encoded (c_user=...;xs=...)</td><td>✓</td></tr>
+            <tr><td><code>api_key</code></td><td>string</td><td>API Key của bạn</td><td>✓</td></tr>
+          </tbody>
+        </table>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>GET /api/cap/screenshot/100012345678/c_user%3D12345%3Bxs%3DABC?api_key=YOUR_KEY
+
+← Content-Type: text/html
+← (Raw HTML của trang Facebook)</pre></div>
+      </div>
+
+      <div class="nx-div"></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Ví dụ Python</div>
+      <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>import requests
+from urllib.parse import quote
+
+uid     = "100012345678"
+cookies = "c_user=12345;xs=abc;fr=xyz"
+api_key = "API_KEY-Qziyt-XXXXX-XXXXX-XXXXX"
+
+url = f"/api/cap/screenshot/{uid}/{quote(cookies)}?api_key={api_key}"
+res = requests.get("https://your-app.onrender.com" + url)
+html = res.text  # Raw HTML profile Facebook</pre></div>
+
+      <div class="nx-div"></div>
+      <div style="background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.25);border-radius:7px;padding:12px;font-size:12px;color:var(--warn)">
+        ⚠️ <strong>Lưu ý:</strong> Cookie phải còn hiệu lực và thuộc tài khoản có quyền xem profile đó. URL-encode cookie trước khi đưa vào path parameter.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VOICE ── -->
+  <div id="api-voice" style="display:none">
+    <div class="nx-card">
+      <div class="nx-card-hd">🔊 Voice API — Text to Speech tiếng Việt</div>
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-post">POST</span><span class="nx-ep-path">/api/voice/tts</span></div>
+        <div class="nx-ep-desc">Chuyển văn bản tiếng Việt thành audio MP3 stream. Tự động chia đoạn dài.</div>
+        <table style="margin-bottom:14px">
+          <thead><tr><th>Field</th><th>Kiểu</th><th>Mô tả</th><th>Bắt buộc</th></tr></thead>
+          <tbody>
+            <tr><td><code>text</code></td><td>string</td><td>Văn bản cần chuyển thành giọng nói</td><td>✓</td></tr>
+            <tr><td><code>api_key</code></td><td>string</td><td>API Key của bạn</td><td>✓</td></tr>
+          </tbody>
+        </table>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>POST /api/voice/tts
+Content-Type: application/json
+
+{
+  "text": "Xin chào, đây là giọng nói tiếng Việt!",
+  "api_key": "API_KEY-Qziyt-XXXXX-XXXXX-XXXXX"
+}
+
+← Content-Type: audio/mpeg
+← (Stream MP3 audio)</pre></div>
+      </div>
+
+      <div class="nx-div"></div>
+      <div class="nx-row2" style="gap:12px">
+        <div>
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">JavaScript — Browser</div>
+          <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>const res = await fetch('/api/voice/tts', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    text: 'Xin chào tiếng Việt!',
+    api_key: 'YOUR_KEY'
+  })
+});
+const blob = await res.blob();
+const audio = new Audio(URL.createObjectURL(blob));
+audio.play();</pre></div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Python — lưu file MP3</div>
+          <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>import requests
+
+res = requests.post(
+  'https://your-app.onrender.com/api/voice/tts',
+  json={
+    'text': 'Xin chào tiếng Việt!',
+    'api_key': 'YOUR_KEY'
+  }
+)
+with open('output.mp3', 'wb') as f:
+    f.write(res.content)
+print('Saved output.mp3')</pre></div>
+        </div>
+      </div>
+
+      <!-- Try it -->
+      <div class="nx-div"></div>
+      <div class="nx-card-hd">🎧 Thử ngay</div>
+      <div class="nx-field"><label class="nx-label">API Key của bạn</label><input class="nx-input" id="tts-key" placeholder="API_KEY-Qziyt-..."></div>
+      <div class="nx-field"><label class="nx-label">Văn bản</label><textarea class="nx-textarea" id="tts-text" style="min-height:70px">Xin chào, đây là giọng nói tiếng Việt từ NX Platform!</textarea></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="nx-btn nx-btn-green" onclick="tryTTS()" id="tts-btn">▶ Phát thử</button>
+        <button class="nx-btn nx-btn-ghost nx-btn-sm" onclick="downloadTTS()">⬇ Tải MP3</button>
+        <span id="tts-status" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <audio id="tts-audio" controls style="width:100%;margin-top:12px;display:none;border-radius:8px"></audio>
+    </div>
+  </div>
+
+  <!-- ── QUESTS ── -->
+  <div id="api-quests" style="display:none">
+    <div class="nx-card">
+      <div class="nx-card-hd">⚡ Auto-Quests API — Discord</div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-post">POST</span><span class="nx-ep-path">/api/quests/run</span></div>
+        <div class="nx-ep-desc">Tự động hoàn thành Discord quests cho 1 token. Hỗ trợ WATCH_VIDEO, PLAY_ON_DESKTOP, STREAM_ON_DESKTOP, PLAY_ACTIVITY, WATCH_VIDEO_ON_MOBILE.</div>
+        <table style="margin-bottom:12px">
+          <thead><tr><th>Field</th><th>Kiểu</th><th>Mô tả</th></tr></thead>
+          <tbody>
+            <tr><td><code>discord_token</code></td><td>string</td><td>Discord user token</td></tr>
+            <tr><td><code>api_key</code></td><td>string</td><td>NX API Key của bạn</td></tr>
+          </tbody>
+        </table>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>POST /api/quests/run
+{ "discord_token": "MTEy...", "api_key": "API_KEY-Qziyt-..." }
+
+→ {
+  "status": true,
+  "username": "username#0",
+  "completed": 3,
+  "quests": ["Dragon's Hoard Bonus Quest", "Play on Desktop"],
+  "error": null
+}</pre></div>
+      </div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-post">POST</span><span class="nx-ep-path">/api/quests/run-multi</span></div>
+        <div class="nx-ep-desc">Chạy nhiều Discord token đồng thời. Kiểm soát số lượng concurrent và delay.</div>
+        <table style="margin-bottom:12px">
+          <thead><tr><th>Field</th><th>Kiểu</th><th>Mặc định</th><th>Mô tả</th></tr></thead>
+          <tbody>
+            <tr><td><code>tokens</code></td><td>string[]</td><td>—</td><td>Mảng Discord token</td></tr>
+            <tr><td><code>concurrent</code></td><td>number</td><td>5</td><td>Số token chạy cùng lúc (0 = tất cả)</td></tr>
+            <tr><td><code>delay</code></td><td>number</td><td>500</td><td>Delay giữa các token trong batch (ms)</td></tr>
+            <tr><td><code>api_key</code></td><td>string</td><td>—</td><td>NX API Key</td></tr>
+          </tbody>
+        </table>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>POST /api/quests/run-multi
+{
+  "tokens": ["MTEy...", "MTEz...", "MTEw..."],
+  "concurrent": 3,
+  "delay": 500,
+  "api_key": "API_KEY-Qziyt-..."
+}
+
+→ {
+  "status": true,
+  "total": 3,
+  "success": 3,
+  "failed": 0,
+  "totalCompleted": 7,
+  "results": [
+    { "username": "user1", "completed": 3, "quests": [...] },
+    { "username": "user2", "completed": 2, "quests": [...] },
+    ...
+  ]
+}</pre></div>
+      </div>
+
+      <div class="nx-div"></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Ví dụ Python — chạy nhiều token từ file</div>
+      <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>import requests
+
+with open('tokens.txt') as f:
+    tokens = [l.strip() for l in f if l.strip()]
+
+res = requests.post('https://your-app.onrender.com/api/quests/run-multi', json={
+    'tokens':     tokens,
+    'concurrent': 5,
+    'delay':      500,
+    'api_key':    'API_KEY-Qziyt-XXXXX-XXXXX-XXXXX'
+})
+data = res.json()
+print(f"✅ {data['success']}/{data['total']} | Quest xong: {data['totalCompleted']}")
+for r in data['results']:
+    status = '✓' if not r['error'] else '✗'
+    print(f"  {status} {r.get('username','?')} — {r['completed']} quest")</pre></div>
+    </div>
+  </div>
+
+  <!-- ── BOTHOSTING ── -->
+  <div id="api-bothosting" style="display:none">
+    <div class="nx-card">
+      <div class="nx-card-hd">🤖 Bot Hosting API — bot-hosting.net</div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-get">GET</span><span class="nx-ep-path">/api/bothosting/info</span></div>
+        <div class="nx-ep-desc">Lấy thông tin tài khoản bot-hosting.net: xu, username, servers, giao dịch, trạng thái free coins.</div>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>GET /api/bothosting/info?token=Bearer%20eyJhbGci...
+
+→ {
+  "status": true,
+  "account": { "username": "user", "coins": 42, "plan": "free" },
+  "servers": { "count": 2, "list": [...] },
+  "freeCoins": {
+    "claimable": true,
+    "captchaNeeded": true,
+    "cooldownMs": 0,
+    "nextClaimAt": null
+  },
+  "transactions": [...]
+}</pre></div>
+      </div>
+
+      <div class="nx-ep">
+        <div class="nx-ep-row"><span class="m-post">POST</span><span class="nx-ep-path">/api/bothosting/claim</span></div>
+        <div class="nx-ep-desc">Claim xu tự động. 3 lần/ngày: lần 1 +4xu, lần 2 +5xu, lần 3 +1xu. Hỗ trợ YesCaptcha và 2Captcha.</div>
+        <table style="margin-bottom:12px">
+          <thead><tr><th>Field</th><th>Kiểu</th><th>Mô tả</th></tr></thead>
+          <tbody>
+            <tr><td><code>token</code></td><td>string</td><td>Bearer token bot-hosting.net</td></tr>
+            <tr><td><code>round</code></td><td>1|2|3</td><td>Lần claim trong ngày</td></tr>
+            <tr><td><code>captchaKey</code></td><td>string</td><td>API key của YesCaptcha hoặc 2Captcha</td></tr>
+            <tr><td><code>provider</code></td><td>string</td><td>"yescaptcha" hoặc "2captcha"</td></tr>
+            <tr><td><code>hcaptchaToken</code></td><td>string</td><td>Tự giải captcha thủ công (thay cho captchaKey)</td></tr>
+          </tbody>
+        </table>
+        <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>POST /api/bothosting/claim
+{
+  "token":      "Bearer eyJhbGci...",
+  "round":      1,
+  "captchaKey": "your_yescaptcha_key",
+  "provider":   "yescaptcha"
+}
+
+→ {
+  "status": true,
+  "message": "Claim lần 1/3 thành công! +4xu",
+  "amount": 4,
+  "balance": 46,
+  "username": "youruser",
+  "captchaSource": "yescaptcha",
+  "logs": [
+    { "step": 1, "ok": true, "balance": 43 },
+    { "step": 2, "ok": true, "balance": 44 },
+    ...
+  ],
+  "tookMs": 12500
+}</pre></div>
+      </div>
+
+      <div class="nx-div"></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Ví dụ Python — claim 3 lần liên tiếp</div>
+      <div class="nx-code"><button class="nx-code-copy" onclick="cpCode(this)">Copy</button>
+<pre>import requests, time
+
+BASE      = 'https://your-app.onrender.com'
+TOKEN     = 'Bearer eyJhbGci...'
+CAP_KEY   = 'your_yescaptcha_key'
+PROVIDER  = 'yescaptcha'
+
+for round_num in range(1, 4):
+    res = requests.post(f'{BASE}/api/bothosting/claim', json={
+        'token':      TOKEN,
+        'round':      round_num,
+        'captchaKey': CAP_KEY,
+        'provider':   PROVIDER,
+    })
+    d = res.json()
+    if d['status']:
+        print(f"✅ Lần {round_num}: +{d['amount']}xu | Balance: {d['balance']}xu")
+    else:
+        print(f"❌ Lần {round_num}: {d['message']}")
+    if round_num < 3:
+        time.sleep(5)</pre></div>
+    </div>
+  </div>
+
+</div><!-- end wrap -->
+
+<div class="nx-toasts" id="nx-toasts"></div>
+<script src="/js/nx-core.js"></script>
+<script>
+updateNav();
+
+function apiTab(name) {
+  ['note','cap','voice','quests','bothosting'].forEach((t, i) => {
+    document.getElementById('api-'+t).style.display = t === name ? '' : 'none';
+    document.querySelectorAll('#api-tabs .nx-tab')[i]?.classList.toggle('active', t === name);
+  });
+}
+
+async function tryTTS() {
+  const key  = document.getElementById('tts-key').value.trim();
+  const text = document.getElementById('tts-text').value.trim();
+  const stat = document.getElementById('tts-status');
+  const btn  = document.getElementById('tts-btn');
+  if (!key)  { toast('Nhập API Key trước','warn'); return; }
+  if (!text) { toast('Nhập văn bản trước','warn'); return; }
+  btn.disabled = true; stat.textContent = '⏳ Đang tạo audio...';
+  try {
+    const res = await fetch('/api/voice/tts', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, api_key: key })
+    });
+    if (!res.ok) { stat.textContent = '❌ Lỗi: ' + res.status; btn.disabled=false; return; }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const aud  = document.getElementById('tts-audio');
+    aud.src = url; aud.style.display = 'block'; aud.play();
+    stat.textContent = `✅ OK (${(blob.size/1024).toFixed(1)}KB)`;
+  } catch(e) { stat.textContent = '❌ '+e.message; }
+  btn.disabled = false;
+}
+
+async function downloadTTS() {
+  const key  = document.getElementById('tts-key').value.trim();
+  const text = document.getElementById('tts-text').value.trim();
+  if (!key||!text) { toast('Điền đủ API Key và văn bản','warn'); return; }
+  const stat = document.getElementById('tts-status');
+  stat.textContent = '⏳ Đang tải...';
+  const res  = await fetch('/api/voice/tts', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ text, api_key: key })
+  });
+  const blob = await res.blob();
+  const a    = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'voice.mp3'; a.click();
+  stat.textContent = '✅ Đã tải xuống!';
+}
+</script>
+</body>
+</html>

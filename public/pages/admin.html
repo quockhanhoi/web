@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — NX Platform</title>
+<link rel="stylesheet" href="/css/nx.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="nx-body">
+
+<div class="nx-topbar">
+  <a class="nx-topbar-logo" href="/">NX<span>Hub</span></a>
+  <nav class="nx-topbar-nav">
+    <a class="nx-nav-link" href="/">Bio</a>
+    <a class="nx-nav-link" href="/pages/api.html">API Docs</a>
+    <a class="nx-nav-link" href="/pages/bothosting.html">Bot Hosting</a>
+    <a class="nx-nav-link" href="/pages/quests.html">Auto Quests</a>
+    <span class="nx-nav-link" onclick="location.href='/pages/profile.html'">Tài khoản</span>
+    <span class="nx-nav-link active" style="color:var(--pink)">⚡ Admin</span>
+  </nav>
+  <span class="nx-nav-user" id="nx-user-pill"></span>
+  <span class="nx-nav-link" onclick="doLogout()">Đăng xuất</span>
+</div>
+
+<div class="nx-wrap-lg">
+  <div class="nx-page-hd">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h1>⚡ Admin Panel</h1>
+      <span class="nx-badge nx-bp" style="font-size:11px;padding:4px 12px">ADMIN ONLY</span>
+    </div>
+    <p>Quản lý API Key · Người dùng · Phân quyền Admin</p>
+  </div>
+
+  <!-- Stats row -->
+  <div class="nx-stats" id="adm-stats-row" style="margin-bottom:20px">
+    <div class="nx-stat"><div class="nx-stat-v" id="adm-s-users">—</div><div class="nx-stat-l">Users</div></div>
+    <div class="nx-stat"><div class="nx-stat-v" id="adm-s-keys">—</div><div class="nx-stat-l">Keys</div></div>
+    <div class="nx-stat"><div class="nx-stat-v" style="color:var(--green)" id="adm-s-active">—</div><div class="nx-stat-l">Key khả dụng</div></div>
+    <div class="nx-stat"><div class="nx-stat-v" style="color:var(--blue)" id="adm-s-used">—</div><div class="nx-stat-l">Đã dùng</div></div>
+    <div class="nx-stat"><div class="nx-stat-v" style="color:var(--pink)" id="adm-s-admins">—</div><div class="nx-stat-l">Admins</div></div>
+  </div>
+
+  <div class="nx-tabs" id="adm-tabs">
+    <button class="nx-tab active" onclick="admTab('gen')">🔑 Tạo Key</button>
+    <button class="nx-tab" onclick="admTab('keys')">📋 Quản lý Key</button>
+    <button class="nx-tab" onclick="admTab('users')">👥 Users</button>
+    <button class="nx-tab" onclick="admTab('admins')">⚡ Admins</button>
+  </div>
+
+  <!-- ═══ TAB: GENERATE KEY ═══ -->
+  <div id="adm-t-gen">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+      <!-- Form -->
+      <div class="nx-card" style="border-color:rgba(247,120,186,.2)">
+        <div class="nx-card-hd">Tạo API Key mới</div>
+
+        <div class="nx-field">
+          <label class="nx-label">Thời hạn key</label>
+          <div class="nx-row3">
+            <div>
+              <label class="nx-label" style="font-size:10px">Ngày</label>
+              <input type="number" class="nx-input" id="k-days" value="0" min="0" max="365" placeholder="0">
+            </div>
+            <div>
+              <label class="nx-label" style="font-size:10px">Giờ</label>
+              <input type="number" class="nx-input" id="k-hours" value="24" min="0" max="23" placeholder="24">
+            </div>
+            <div>
+              <label class="nx-label" style="font-size:10px">Phút</label>
+              <input type="number" class="nx-input" id="k-mins" value="0" min="0" max="59" placeholder="0">
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--muted);margin-top:5px">
+            ⏱ Tất cả = 0 → key vĩnh viễn
+          </p>
+        </div>
+
+        <div class="nx-row2">
+          <div class="nx-field" style="margin:0">
+            <label class="nx-label">Số lượng</label>
+            <input type="number" class="nx-input" id="k-count" value="1" min="1" max="200">
+          </div>
+          <div class="nx-field" style="margin:0">
+            <label class="nx-label">Ghi chú</label>
+            <input class="nx-input" id="k-note" placeholder="Dành cho ai...">
+          </div>
+        </div>
+
+        <button class="nx-btn nx-btn-green nx-btn-full" style="margin-top:14px" onclick="admGenKeys()">
+          ⚡ Tạo Key
+        </button>
+      </div>
+
+      <!-- Generated result -->
+      <div id="adm-gen-result-wrap">
+        <div class="nx-card" id="adm-gen-card" style="display:none">
+          <div class="nx-card-hd">
+            Key vừa tạo
+            <button class="nx-btn nx-btn-ghost nx-btn-sm" onclick="admCopyAllKeys()">Copy tất cả</button>
+          </div>
+          <div id="adm-gen-list" class="nx-tok-list" style="max-height:400px"></div>
+        </div>
+        <div class="nx-card" style="border-color:var(--bdr)">
+          <div class="nx-card-hd">💡 Hướng dẫn cấp key</div>
+          <ul style="font-size:12px;color:var(--muted);line-height:2;list-style:none;padding:0">
+            <li>• Tạo key → Copy → Gửi cho user</li>
+            <li>• User đăng ký/đăng nhập → Tab "Kích hoạt Key"</li>
+            <li>• Mỗi key chỉ 1 user kích hoạt được</li>
+            <li>• Key hết hạn → API trả 401 Unauthorized</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: MANAGE KEYS ═══ -->
+  <div id="adm-t-keys" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px;font-weight:700;color:var(--txt)">Tất cả Key</span>
+        <span id="adm-key-cnt" class="nx-badge nx-bg"></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="nx-input" id="adm-key-search" placeholder="🔍 Tìm key, note, user..."
+          style="width:220px;font-size:12px" oninput="admRenderKeys()">
+        <select class="nx-select" id="adm-key-filter" style="width:150px;font-size:12px" onchange="admRenderKeys()">
+          <option value="all">Tất cả</option>
+          <option value="available">Khả dụng</option>
+          <option value="used">Đã dùng</option>
+          <option value="expired">Hết hạn</option>
+        </select>
+      </div>
+    </div>
+    <div id="adm-keys-list"></div>
+    <div id="adm-keys-empty" style="display:none;color:var(--muted);font-size:13px;padding:16px;text-align:center">
+      Không có key nào phù hợp
+    </div>
+  </div>
+
+  <!-- ═══ TAB: USERS ═══ -->
+  <div id="adm-t-users" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px;font-weight:700;color:var(--txt)">Người dùng</span>
+        <span id="adm-usr-cnt" class="nx-badge nx-bb"></span>
+      </div>
+      <input class="nx-input" id="adm-usr-search" placeholder="🔍 Tìm user..."
+        style="width:220px;font-size:12px" oninput="admRenderUsers()">
+    </div>
+    <div id="adm-usr-list"></div>
+  </div>
+
+  <!-- ═══ TAB: ADMINS ═══ -->
+  <div id="adm-t-admins" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+      <!-- Add admin -->
+      <div class="nx-card" style="border-color:rgba(247,120,186,.2)">
+        <div class="nx-card-hd">Thêm Admin mới</div>
+        <div class="nx-alert nx-alert-err" id="adm-add-err"></div>
+        <div class="nx-alert nx-alert-ok"  id="adm-add-ok"></div>
+        <div class="nx-field">
+          <label class="nx-label">NX ID người dùng</label>
+          <input class="nx-input" id="adm-new-id" placeholder="nxABCDEF"
+            style="font-family:var(--mono)" onkeydown="if(event.key==='Enter')admAddAdmin()">
+          <p style="font-size:11px;color:var(--muted);margin-top:5px">
+            User phải tồn tại trước khi thêm quyền admin
+          </p>
+        </div>
+        <button class="nx-btn nx-btn-warn" onclick="admAddAdmin()">+ Thêm Admin</button>
+      </div>
+
+      <!-- Admin list -->
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--txt);margin-bottom:12px">
+          Danh sách Admin
+          <span id="adm-list-cnt" class="nx-badge nx-bp" style="margin-left:6px"></span>
+        </div>
+        <div id="adm-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nx-toasts" id="nx-toasts"></div>
+<script src="/js/nx-core.js"></script>
+<script>
+// Auth guard — admin only
+if (!isLoggedIn())  { window.location.href = '/pages/auth.html?next=/pages/admin.html'; }
+if (!isAdmin())     { window.location.href = '/'; }
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let allKeys  = [];
+let allUsers = [];
+let allAdmins = [];
+let genKeys  = [];
+
+// ── Tab switch ─────────────────────────────────────────────────────────────────
+function admTab(tab) {
+  ['gen','keys','users','admins'].forEach((t, i) => {
+    document.getElementById(`adm-t-${t}`).style.display = t === tab ? '' : 'none';
+    document.querySelectorAll('#adm-tabs .nx-tab')[i]?.classList.toggle('active', t === tab);
+  });
+  if (tab === 'keys')   admLoadKeys();
+  if (tab === 'users')  admLoadUsers();
+  if (tab === 'admins') admLoadAdmins();
+}
+
+// ── Load stats ─────────────────────────────────────────────────────────────────
+async function admLoadStats() {
+  try {
+    const [kr, ur] = await Promise.all([
+      api('GET', '/api/auth/keys/all'),
+      api('GET', '/api/auth/users/all'),
+    ]);
+    if (kr.status) {
+      allKeys = kr.keys || [];
+      const available = allKeys.filter(k => isKeyValid(k) && !k.usedBy).length;
+      const used      = allKeys.filter(k => k.usedBy).length;
+      document.getElementById('adm-s-keys').textContent   = allKeys.length;
+      document.getElementById('adm-s-active').textContent = available;
+      document.getElementById('adm-s-used').textContent   = used;
+    }
+    if (ur.status) {
+      allUsers  = ur.users  || [];
+      allAdmins = ur.admins || [];
+      document.getElementById('adm-s-users').textContent  = allUsers.length;
+      document.getElementById('adm-s-admins').textContent = allAdmins.length;
+    }
+  } catch (e) { toast('Lỗi tải stats: ' + e.message, 'err'); }
+}
+
+// ── Generate Keys ──────────────────────────────────────────────────────────────
+async function admGenKeys() {
+  const days  = parseInt(document.getElementById('k-days').value)  || 0;
+  const hours = parseInt(document.getElementById('k-hours').value) || 0;
+  const mins  = parseInt(document.getElementById('k-mins').value)  || 0;
+  const count = parseInt(document.getElementById('k-count').value) || 1;
+  const note  = document.getElementById('k-note').value.trim();
+
+  try {
+    const d = await api('POST', '/api/auth/keys/generate', { days, hours, mins, count, note });
+    if (!d.status) { toast(d.message || 'Lỗi tạo key', 'err'); return; }
+    genKeys = d.keys;
+
+    const list = document.getElementById('adm-gen-list');
+    list.innerHTML = d.keys.map(k => `
+      <div class="nx-tok-item" style="cursor:default">
+        <div style="flex:1;min-width:0">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${k.value}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">
+            Hạn: ${k.expiresAt ? fmtDate(k.expiresAt) : 'Vĩnh viễn'}
+            ${k.note ? ' · ' + k.note : ''}
+          </div>
+        </div>
+        <button class="nx-btn nx-btn-ghost nx-btn-sm" onclick="copyTxt('${k.value}')">Copy</button>
+      </div>`).join('');
+
+    document.getElementById('adm-gen-card').style.display = '';
+    admLoadStats();
+    toast(`✅ Tạo ${d.keys.length} key thành công`, 'ok');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+function admCopyAllKeys() {
+  copyTxt(genKeys.map(k => k.value).join('\n'));
+}
+
+// ── Manage Keys ────────────────────────────────────────────────────────────────
+async function admLoadKeys() {
+  try {
+    const d = await api('GET', '/api/auth/keys/all');
+    if (!d.status) { toast('Lỗi tải keys', 'err'); return; }
+    allKeys = d.keys || [];
+    admRenderKeys();
+  } catch (e) { toast('Lỗi kết nối', 'err'); }
+}
+
+function admRenderKeys() {
+  const q       = (document.getElementById('adm-key-search')?.value || '').toLowerCase();
+  const filter  = document.getElementById('adm-key-filter')?.value || 'all';
+
+  let keys = [...allKeys];
+  if (q) keys = keys.filter(k =>
+    k.value.toLowerCase().includes(q) ||
+    (k.note || '').toLowerCase().includes(q) ||
+    (k.usedBy || '').toLowerCase().includes(q) ||
+    (k.createdBy || '').toLowerCase().includes(q)
+  );
+  if (filter === 'available') keys = keys.filter(k => isKeyValid(k) && !k.usedBy);
+  if (filter === 'used')      keys = keys.filter(k => k.usedBy);
+  if (filter === 'expired')   keys = keys.filter(k => !isKeyValid(k));
+
+  document.getElementById('adm-key-cnt').textContent = keys.length;
+  const el    = document.getElementById('adm-keys-list');
+  const empty = document.getElementById('adm-keys-empty');
+
+  if (!keys.length) {
+    el.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  el.innerHTML = keys.map(k => {
+    const valid     = isKeyValid(k);
+    const available = valid && !k.usedBy;
+    const badgeCls  = available ? 'nx-bg' : k.usedBy ? 'nx-bb' : 'nx-br';
+    const badgeTxt  = available ? 'Khả dụng' : k.usedBy ? 'Đã dùng' : 'Hết hạn';
+    return `
+      <div class="nx-kcard">
+        <div style="flex:1;min-width:0">
+          <div class="nx-kval">${k.value}</div>
+          <div class="nx-kmeta">
+            Tạo: ${fmtDate(k.createdAt)}
+            · Hạn: ${k.expiresAt ? fmtDate(k.expiresAt) : '∞'}
+            · Tạo bởi: ${k.createdBy || '—'}
+            ${k.note ? ' · ' + k.note : ''}
+          </div>
+          ${k.usedBy ? `<div class="nx-kmeta" style="color:var(--blue)">✓ Kích hoạt bởi: <strong>${k.usedBy}</strong> lúc ${fmtDate(k.usedAt)}</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0">
+          <span class="nx-badge ${badgeCls}">${badgeTxt}</span>
+          <button class="nx-btn nx-btn-ghost nx-btn-sm" onclick="copyTxt('${k.value}')">Copy</button>
+          <button class="nx-btn nx-btn-red nx-btn-sm" onclick="admDelKey('${k.value}')">Xoá</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function admDelKey(val) {
+  if (!confirm(`Xoá key này?\n${val}`)) return;
+  try {
+    const d = await api('DELETE', `/api/auth/keys/${encodeURIComponent(val)}`);
+    if (!d.status) { toast(d.message || 'Lỗi xoá', 'err'); return; }
+    allKeys = allKeys.filter(k => k.value !== val);
+    admRenderKeys();
+    admLoadStats();
+    toast('Đã xoá key', 'inf');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+// ── Users ──────────────────────────────────────────────────────────────────────
+async function admLoadUsers() {
+  try {
+    const d = await api('GET', '/api/auth/users/all');
+    if (!d.status) { toast('Lỗi tải users', 'err'); return; }
+    allUsers  = d.users  || [];
+    allAdmins = d.admins || [];
+    admRenderUsers();
+  } catch (e) { toast('Lỗi kết nối', 'err'); }
+}
+
+function admRenderUsers() {
+  const q = (document.getElementById('adm-usr-search')?.value || '').toLowerCase();
+  let users = [...allUsers];
+  if (q) users = users.filter(u =>
+    u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q)
+  );
+  document.getElementById('adm-usr-cnt').textContent = users.length;
+  document.getElementById('adm-usr-list').innerHTML = users.map(u => {
+    const isAdm = allAdmins.includes(u.id);
+    return `
+      <div class="nx-ucard">
+        <div class="nx-ucard-av ${isAdm ? 'adm' : ''}">${u.name[0].toUpperCase()}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:14px;color:var(--txt)">${u.name}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">
+            ID: ${u.id} · Tham gia: ${fmtDate(u.createdAt)}
+          </div>
+          <div style="font-size:11px;color:var(--muted)">
+            Keys: ${(u.apiKeys || []).length} key
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+          <span class="nx-badge ${isAdm ? 'nx-bp' : 'nx-bb'}">${isAdm ? '👑 admin' : 'user'}</span>
+          ${u.id !== 'admin' ? `
+            <button class="nx-btn nx-btn-red nx-btn-sm" onclick="admDelUser('${u.id}','${u.name}')">Xoá user</button>
+            ${!isAdm ? `<button class="nx-btn nx-btn-warn nx-btn-sm" onclick="admPromote('${u.id}')">+ Admin</button>` : ''}
+          ` : ''}
+        </div>
+      </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:10px">Không có user nào</div>';
+}
+
+async function admDelUser(id, name) {
+  if (!confirm(`Xoá user "${name}" (${id})?\nHành động này không thể hoàn tác!`)) return;
+  try {
+    const d = await api('DELETE', `/api/auth/users/${id}`);
+    if (!d.status) { toast(d.message || 'Lỗi xoá', 'err'); return; }
+    allUsers  = allUsers.filter(u => u.id !== id);
+    allAdmins = allAdmins.filter(a => a !== id);
+    admRenderUsers();
+    admLoadStats();
+    toast(`Đã xoá user ${name}`, 'inf');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+async function admPromote(id) {
+  if (!confirm(`Cấp quyền admin cho ${id}?`)) return;
+  try {
+    const d = await api('POST', '/api/auth/admins/add', { id });
+    if (!d.status) { toast(d.message || 'Lỗi', 'err'); return; }
+    allAdmins = d.admins;
+    admRenderUsers();
+    admLoadStats();
+    toast('Đã cấp quyền admin', 'ok');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+// ── Admins ─────────────────────────────────────────────────────────────────────
+async function admLoadAdmins() {
+  try {
+    const d = await api('GET', '/api/auth/users/all');
+    if (!d.status) return;
+    allUsers  = d.users  || [];
+    allAdmins = d.admins || [];
+    admRenderAdmins();
+  } catch (e) { toast('Lỗi kết nối', 'err'); }
+}
+
+function admRenderAdmins() {
+  document.getElementById('adm-list-cnt').textContent = allAdmins.length;
+  document.getElementById('adm-list').innerHTML = allAdmins.map(aid => {
+    const u = allUsers.find(x => x.id === aid);
+    return `
+      <div class="nx-ucard">
+        <div class="nx-ucard-av adm">${(u?.name || aid)[0].toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px;color:var(--txt)">${u?.name || 'Unknown'}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">ID: ${aid}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+          <span class="nx-badge nx-bp">👑 admin</span>
+          ${aid !== 'admin' ? `
+            <button class="nx-btn nx-btn-red nx-btn-sm" onclick="admRemAdmin('${aid}')">Xoá admin</button>
+          ` : ''}
+        </div>
+      </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:10px">Không có admin nào</div>';
+}
+
+async function admAddAdmin() {
+  const id  = document.getElementById('adm-new-id').value.trim();
+  const err = document.getElementById('adm-add-err');
+  const ok  = document.getElementById('adm-add-ok');
+  hideAlert(err); hideAlert(ok);
+  if (!id) { showAlert(err, 'Nhập NX ID trước'); return; }
+  try {
+    const d = await api('POST', '/api/auth/admins/add', { id });
+    if (!d.status) { showAlert(err, d.message || 'Lỗi'); return; }
+    allAdmins = d.admins;
+    document.getElementById('adm-new-id').value = '';
+    showAlert(ok, `✅ Đã cấp quyền admin cho ${id}`);
+    admRenderAdmins();
+    admLoadStats();
+  } catch (e) { showAlert(err, 'Lỗi kết nối: ' + e.message); }
+}
+
+async function admRemAdmin(id) {
+  if (!confirm(`Xoá quyền admin của ${id}?`)) return;
+  try {
+    const d = await api('DELETE', `/api/auth/admins/${id}`);
+    if (!d.status) { toast(d.message || 'Lỗi', 'err'); return; }
+    allAdmins = allAdmins.filter(a => a !== id);
+    admRenderAdmins();
+    admLoadStats();
+    toast('Đã xoá quyền admin', 'inf');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+updateNav();
+admLoadStats();
+</script>
+</body>
+</html>

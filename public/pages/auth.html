@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng nhập — NX Platform</title>
+<link rel="stylesheet" href="/css/nx.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="nx-body">
+
+<div class="nx-topbar">
+  <a class="nx-topbar-logo" href="/">NX<span>Hub</span></a>
+  <nav class="nx-topbar-nav">
+    <a class="nx-nav-link" href="/">Bio</a>
+    <a class="nx-nav-link" href="/pages/api.html">API Docs</a>
+    <a class="nx-nav-link" href="/pages/bothosting.html">Bot Hosting</a>
+    <a class="nx-nav-link" href="/pages/quests.html">Auto Quests</a>
+  </nav>
+</div>
+
+<div class="nx-auth-page">
+  <div class="nx-auth-box">
+    <div class="nx-auth-logo">NX<span>Hub</span></div>
+    <div class="nx-auth-sub">API Platform · Bot Hosting · Auto Quests</div>
+
+    <div class="nx-tabs" id="auth-tabs">
+      <button class="nx-tab active" onclick="authTab('login')">Đăng nhập</button>
+      <button class="nx-tab" onclick="authTab('register')">Đăng ký</button>
+    </div>
+
+    <!-- ── LOGIN ── -->
+    <div id="auth-login">
+      <div class="nx-alert nx-alert-err" id="lg-err"></div>
+      <div class="nx-alert nx-alert-ok"  id="lg-ok"></div>
+      <div class="nx-field">
+        <label class="nx-label">NX ID</label>
+        <input class="nx-input" id="lg-id" placeholder="nxABCDEF"
+          style="font-family:var(--mono)" autocomplete="username">
+      </div>
+      <div class="nx-field">
+        <label class="nx-label">Mật khẩu</label>
+        <input class="nx-input" type="password" id="lg-pw" placeholder="••••••••"
+          autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+      </div>
+      <button class="nx-btn nx-btn-green nx-btn-full" id="lg-btn" onclick="doLogin()">
+        Đăng nhập →
+      </button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted)">
+        Chưa có tài khoản?
+        <a onclick="authTab('register')" style="color:var(--blue);cursor:pointer;font-weight:700">Đăng ký ngay</a>
+      </div>
+      <div style="margin-top:20px;padding:12px;background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;font-size:11px;color:var(--muted)">
+        Admin mặc định: ID <code style="color:var(--warn)">admin</code>
+        · Pass <code style="color:var(--warn)">admin123</code><br>
+        <span style="color:rgba(210,153,34,.6)">⚠ Đổi mật khẩu sau khi đăng nhập lần đầu</span>
+      </div>
+    </div>
+
+    <!-- ── REGISTER ── -->
+    <div id="auth-register" style="display:none">
+      <div class="nx-alert nx-alert-err" id="rg-err"></div>
+      <div class="nx-alert nx-alert-ok"  id="rg-ok"></div>
+      <div class="nx-field">
+        <label class="nx-label">Tên hiển thị</label>
+        <input class="nx-input" id="rg-name" placeholder="Tên của bạn...">
+      </div>
+      <div class="nx-field">
+        <label class="nx-label">Mật khẩu</label>
+        <input class="nx-input" type="password" id="rg-pw" placeholder="Tối thiểu 6 ký tự"
+          autocomplete="new-password">
+      </div>
+      <div class="nx-field">
+        <label class="nx-label">Key kích hoạt <span style="color:var(--muted);font-weight:400">(tuỳ chọn)</span></label>
+        <input class="nx-input" id="rg-key" placeholder="API_KEY-Qziyt-XXXXX-XXXXX-XXXXX"
+          style="font-family:var(--mono);font-size:12px">
+        <p style="font-size:11px;color:var(--muted);margin-top:5px">
+          Nhập key để kích hoạt quyền dùng API ngay khi tạo tài khoản
+        </p>
+      </div>
+      <button class="nx-btn nx-btn-green nx-btn-full" id="rg-btn" onclick="doRegister()">
+        Tạo tài khoản →
+      </button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted)">
+        Đã có tài khoản?
+        <a onclick="authTab('login')" style="color:var(--blue);cursor:pointer;font-weight:700">Đăng nhập</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nx-toasts" id="nx-toasts"></div>
+<script src="/js/nx-core.js"></script>
+<script>
+// Redirect nếu đã đăng nhập
+if (isLoggedIn()) window.location.href = '/pages/profile.html';
+
+function authTab(tab) {
+  document.getElementById('auth-login').style.display    = tab === 'login'    ? '' : 'none';
+  document.getElementById('auth-register').style.display = tab === 'register' ? '' : 'none';
+  document.querySelectorAll('#auth-tabs .nx-tab').forEach((t, i) =>
+    t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1))
+  );
+}
+
+// Đọc ?tab= từ URL
+const urlTab = new URLSearchParams(location.search).get('tab');
+if (urlTab === 'register') authTab('register');
+
+async function doLogin() {
+  const id  = document.getElementById('lg-id').value.trim();
+  const pw  = document.getElementById('lg-pw').value;
+  const err = document.getElementById('lg-err');
+  const ok  = document.getElementById('lg-ok');
+  const btn = document.getElementById('lg-btn');
+  hideAlert(err); hideAlert(ok);
+  if (!id || !pw) { showAlert(err, 'Vui lòng điền đầy đủ thông tin'); return; }
+
+  btn.disabled = true; btn.textContent = '⏳ Đang đăng nhập...';
+  try {
+    const d = await api('POST', '/api/auth/login', { id, password: pw });
+    if (!d.status) { showAlert(err, d.message || 'Sai thông tin đăng nhập'); return; }
+    Session.set({ ...d.user, isAdmin: d.isAdmin, _hdr: mkAuth(id, pw) });
+    showAlert(ok, '✅ Đăng nhập thành công! Đang chuyển trang...');
+    setTimeout(() => {
+      const next = new URLSearchParams(location.search).get('next') || '/';
+      window.location.href = next;
+    }, 700);
+  } catch (e) { showAlert(err, 'Lỗi kết nối: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Đăng nhập →';
+}
+
+async function doRegister() {
+  const name = document.getElementById('rg-name').value.trim();
+  const pw   = document.getElementById('rg-pw').value;
+  const key  = document.getElementById('rg-key').value.trim();
+  const err  = document.getElementById('rg-err');
+  const ok   = document.getElementById('rg-ok');
+  const btn  = document.getElementById('rg-btn');
+  hideAlert(err); hideAlert(ok);
+  if (!name || !pw) { showAlert(err, 'Vui lòng điền đầy đủ thông tin'); return; }
+  if (pw.length < 6) { showAlert(err, 'Mật khẩu phải ít nhất 6 ký tự'); return; }
+
+  btn.disabled = true; btn.textContent = '⏳ Đang tạo tài khoản...';
+  try {
+    const d = await api('POST', '/api/auth/register', {
+      name, password: pw,
+      activationKey: key || undefined,
+    });
+    if (!d.status) { showAlert(err, d.message || 'Lỗi đăng ký'); return; }
+    showAlert(ok, `✅ Tạo thành công! NX ID của bạn: ${d.id} — Hãy lưu lại!`);
+    Session.set({ ...d.user, isAdmin: false, _hdr: mkAuth(d.id, pw) });
+    setTimeout(() => window.location.href = '/pages/profile.html', 1800);
+  } catch (e) { showAlert(err, 'Lỗi kết nối: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Tạo tài khoản →';
+}
+</script>
+</body>
+</html>
